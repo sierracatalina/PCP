@@ -56,6 +56,17 @@ The conformance runner reads every case from the manifest, loads the exact named
 - a grant is live only inside <code>[not_before, expires_at)</code>, with no skew grace and no in-place renewal; and
 - key rotation publishes a new key without changing issued grant bytes, and a removed signing key fails <code>unknown_issuer</code>.
 
+### Offline delivery after grant expiry
+
+Case `INTEGRATION-004` queues a signed grant and its bound context request at 12:00 UTC. The grant expires at 12:05. The carrier can deliver the bundle and the request remains current until 13:00. In two independent deliveries of identical bytes:
+
+| Receiver's decision time | Expected result |
+| --- | --- |
+| 12:04 UTC | The signatures, request binding, and grant-window checks pass. Other disclosure checks still apply. |
+| 12:06 UTC | The signatures and request binding still verify. The grant-window check returns `expired`. The recipient must withhold context and skip the requested action. |
+
+The reference case exercises the PCP checks at the receiving boundary. Context Layer owns disclosure enforcement. See [grant liveness](C001-scope.md#2-grant-liveness).
+
 ## Error precedence
 
 Implementations apply errors in this order:
