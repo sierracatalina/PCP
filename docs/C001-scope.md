@@ -40,6 +40,8 @@ v0.1 defines no clock-skew allowance and no wrap-up grace period. Verifiers MUST
 
 Signature verification alone establishes historical authenticity. It does not establish current liveness.
 
+For a bundle queued while the recipient is offline, the receiving verifier MUST evaluate the grant using its current time when authorizing the requested operation. A bundle may arrive intact within the carrier's lifetime after the PCP grant has expired. If the other checks pass and the decision time is at or after `expires_at`, the verifier returns `expired` before context release or execution. The sender's enqueue time and any previous transport acknowledgement do not extend the grant. See the [offline delivery conformance case](conformance.md#offline-delivery-after-grant-expiry).
+
 ## 3. Purpose, audience, and scope
 
 v0.1 purpose matching is exact string equality. Implementations do not infer purpose from natural language, agent names, transport channels, or nearby purpose codes.
@@ -104,3 +106,10 @@ PCP bindings cite adjacent objects by ID and canonical digest. They do not renam
 ## 11. Published scope
 
 This repository publishes schemas, reference behavior, and deterministic tests. It publishes no issuer, key service, durable ledger, Context Layer service, AAA site, Legatus runtime, or product executor.
+
+## 12. Related work
+
+These references are informative. PCP can use other carriers.
+
+- **RFC 9622, An Abstract Application Programming Interface (API) for Transport Services.** Applications declare transport requirements so the implementation can choose a protocol and network path at runtime. Message lifetime is a transmission hint. A `Sent` event can mean the data reached a local buffer. PCP evaluates grant expiry at authorization time and uses a signed receipt to record a completed side effect. [RFC 9622 §2](https://www.rfc-editor.org/rfc/rfc9622.html#section-2), [§9.1.3.1](https://www.rfc-editor.org/rfc/rfc9622.html#section-9.1.3.1), [§9.2.2.1](https://www.rfc-editor.org/rfc/rfc9622.html#section-9.2.2.1).
+- **RFC 9171, Bundle Protocol Version 7.** Store-carry-forward delivery allows nodes to exchange bundles across intermittent links. A BP bundle has its own lifetime. That lifetime governs how long the network can carry the bundle. The signed PCP grant separately bounds when the recipient may act. [RFC 9171 §1](https://www.rfc-editor.org/rfc/rfc9171.html#section-1), [§5.5](https://www.rfc-editor.org/rfc/rfc9171.html#section-5.5).

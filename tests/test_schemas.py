@@ -3,13 +3,14 @@ from __future__ import annotations
 import copy
 import json
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
 from pcp_reference import ProtocolError
 from pcp_reference.bindings import validate_aaa_binding, validate_context_binding
-from pcp_reference.canonical import digest, loads_no_duplicates
+from pcp_reference.canonical import canonical_bytes, digest, loads_no_duplicates
 from pcp_reference.proof import (
     AUTHORITY_DENIALS,
     PROOF_DENIALS,
@@ -19,7 +20,13 @@ from pcp_reference.proof import (
     sign_compact,
     validate_legatus_finalization,
 )
-from pcp_reference.validation import require_identity_kind, require_unique_budget_units, schema_error_code
+from pcp_reference.receipt import sign_record, verify_record
+from pcp_reference.validation import (
+    require_grant_window,
+    require_identity_kind,
+    require_unique_budget_units,
+    schema_error_code,
+)
 
 from tests.common import (
     DIGEST_A,
@@ -261,7 +268,7 @@ class SchemaTests(unittest.TestCase):
         release["journal_position"] = 7
         self.assertTrue(list(validator(request_schema).iter_errors(release)))
 
-    def test_context_and_aaa_bindings_validate(self):
+    def context_exchange(self, *, grant_expires_at=LATER):
         context_request = {
             "id": "urn:context-layer:request:request-1",
             "requester": {"principal": PRINCIPAL_ID},
@@ -285,17 +292,45 @@ class SchemaTests(unittest.TestCase):
             "requested_actions": ["read.claims"],
             "audience": "urn:context-layer:policy:test",
             "issued_at": NOW,
-            "expires_at": LATER,
-            "signature": signature(),
+            "expires_at": grant_expires_at,
         }
-        self.assert_valid(load("pcp-context-authorization.schema.json"), context)
         context_grant = grant()
+        context_grant["expires_at"] = grant_expires_at
         context_grant["purpose"] = "draft.response"
         context_grant["audience"] = "urn:context-layer:policy:test"
         context_grant["scope"] = {
             "actions": ["read.claims"],
             "resources": ["urn:context-layer:recipient:recipient-1"],
         }
+        key = private_key()
+        return context_request, sign_record(context, KEY_ID, key), sign_record(context_grant, KEY_ID, key)
+
+    def test_offline_bundle_arrives_after_grant_expiry(self):
+        request, binding, issued_grant = self.context_exchange(grant_expires_at="2026-09-15T12:05:00Z")
+        require_grant_window(issued_grant, datetime.fromisoformat(NOW))
+        # The carrier holds these bytes unchanged while the recipient is offline.
+        queued = canonical_bytes({"request": request, "binding": binding, "grant": issued_grant})
+        carrier_expires_at = datetime.fromisoformat(LATER)
+
+        bundle = loads_no_duplicates(queued)
+        public_key = private_key().public_key()
+        verify_record(bundle["grant"], public_key)
+        verify_record(bundle["binding"], public_key)
+        validate_context_binding(bundle["binding"], bundle["request"], bundle["grant"])
+
+        # Both delivery attempts use the receiver's clock and the same signed bytes.
+        before_expiry = datetime.fromisoformat("2026-09-15T12:04:00Z")
+        late_arrival = datetime.fromisoformat("2026-09-15T12:06:00Z")
+        require_grant_window(bundle["grant"], before_expiry)
+        self.assertLess(late_arrival, carrier_expires_at)
+        self.assertLess(late_arrival, datetime.fromisoformat(bundle["request"]["expires_at"]))
+        with self.assertRaises(ProtocolError) as denied:
+            require_grant_window(bundle["grant"], late_arrival)
+        self.assertEqual("expired", denied.exception.code)
+
+    def test_context_and_aaa_bindings_validate(self):
+        context_request, context, context_grant = self.context_exchange()
+        self.assert_valid(load("pcp-context-authorization.schema.json"), context)
         self.assert_valid(self.core_definition("grant"), context_grant)
         validate_context_binding(context, context_request, context_grant)
         changed_context_grant = copy.deepcopy(context_grant)
