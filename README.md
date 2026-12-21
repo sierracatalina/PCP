@@ -102,4 +102,10 @@ An action that never starts releases its reservation. Uncertain execution keeps 
 
 This is a protocol draft and reference conformance package. The tests demonstrate the checked-in model under their listed cases. Production security additionally requires durable storage, a complete RFC 8785 implementation, protected key custody, authenticated service transport, operational revocation, monitoring, and independent review.
 
-License: MIT. See [LICENSE](LICENSE).
+## Licensing
+
+Copyright (c) 2026 Sierra Catalina.
+
+- **PCP software, schemas, conformance harness, and tests:** dual-licensed under `MIT OR Apache-2.0` (see [LICENSE](LICENSE) and [LICENSE-APACHE](LICENSE-APACHE)).
+- **Specifications, prose documentation, and `tests/fixtures/aaa/` upstream/provenance-isolated snapshots:** [MIT License](LICENSE) only.
+- **Exact file map, prior MIT grants, and IETF boundary:** see [LICENSING.md](LICENSING.md). IETF Internet-Draft contribution terms are separate.
