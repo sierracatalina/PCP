@@ -1,11 +1,13 @@
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "pcp-reference-conformance"
 version = "0.1.0"
 description = "Reference state model and conformance checks for Purpose-bound Capability Protocol v0.1"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE", "LICENSE-APACHE"]
 requires-python = ">=3.11"
 dependencies = [
   "cryptography>=46,<47",

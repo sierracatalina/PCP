@@ -14,6 +14,8 @@ ROOT_FILES = {
     ".gitignore",
     "CHANGELOG.md",
     "LICENSE",
+    "LICENSE-APACHE",
+    "LICENSING.md",
     "README.md",
     "pyproject.toml",
 }
@@ -35,6 +37,7 @@ class ArtifactManifestTests(unittest.TestCase):
         attributes = (ROOT / ".gitattributes").read_text(encoding="ascii").splitlines()
         self.assertIn("* text=auto eol=lf", attributes)
         self.assertIn("LICENSE text eol=lf", attributes)
+        self.assertIn("LICENSE-APACHE text eol=lf", attributes)
         text_paths = sorted(set(expected_paths()) | {MANIFEST.name})
         for relative in text_paths:
             with self.subTest(path=relative):

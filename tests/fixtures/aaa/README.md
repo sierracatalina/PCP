@@ -34,3 +34,8 @@ remains advisory (AAA spec 00, invariant 1); both boolean values preserve
 PCP's grant scope and confirmation requirements. Tests cover schema validity,
 complete-document digests, and binding validation, including rejection when
 the HTTP API declaration appears only under `extensions`.
+
+License note: these snapshot fixtures retain their original MIT License terms
+and copyright/provenance notices as recorded in repository history (upstream
+`agent-aware-starter` tag `v0.1.0` MIT grant preserved). See
+[`../../../LICENSING.md`](../../../LICENSING.md).
